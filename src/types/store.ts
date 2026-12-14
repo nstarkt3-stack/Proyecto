@@ -6,7 +6,7 @@ export interface Product {
   category: Category;
   description: string;
   price: number;
-  cost: number; // Para calcular el margen de ganancia
+  cost: number;
   originalPrice?: number;
   discountPercent?: number;
   image: string;
@@ -19,17 +19,19 @@ export interface CartItem {
   quantity: number;
 }
 
+export interface SaleItem {
+  productId: string;
+  name: string;
+  quantity: number;
+  price: number;
+  cost: number;
+}
+
 export interface SaleRecord {
   id: string;
   orderCode: string;
-  date: string; // ISO String
-  items: {
-    productId: string;
-    name: string;
-    quantity: number;
-    price: number;
-    cost: number;
-  }[];
+  date: string;
+  items: SaleItem[];
   totalRevenue: number;
   totalProfit: number;
 }
