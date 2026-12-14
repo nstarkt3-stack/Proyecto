@@ -14,7 +14,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
-import { Category } from '@/types/store';
+import { Category, SaleItem } from '@/types/store';
 
 const CATEGORIES: Category[] = [
   'Calentadores',
@@ -43,18 +43,21 @@ export default function AdminPage() {
   const [imagePreview, setImagePreview] = useState<string>('');
   const [filterStock, setFilterStock] = useState<'all' | 'out'>('all');
 
-  // Cálculo de métricas: Hoy (Final del día), Semana y Mes
-  const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const sevenDaysAgo = new Date(now);
-  sevenDaysAgo.setDate(now.getDate() - 7);
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const [now, setNow] = useState<Date | null>(null);
 
-  const calcMetrics = (fromDate: Date) => {
+  useEffect(() => {
+    setNow(new Date());
+  }, []);
+
+  const calcMetrics = (fromDate: Date | null) => {
+    if (!fromDate) {
+      return { count: 0, revenue: 0, profit: 0, marginPercent: '0.0' };
+    }
     const filteredSales = sales.filter((s) => new Date(s.date) >= fromDate);
     const revenue = filteredSales.reduce((acc, s) => acc + s.totalRevenue, 0);
     const profit = filteredSales.reduce((acc, s) => acc + s.totalProfit, 0);
-    const marginPercent = revenue > 0 ? ((profit / revenue) * 100).toFixed(1) : '0.0';
+    const marginPercent =
+      revenue > 0 ? ((profit / revenue) * 100).toFixed(1) : '0.0';
     return {
       count: filteredSales.length,
       revenue,
@@ -62,6 +65,16 @@ export default function AdminPage() {
       marginPercent,
     };
   };
+
+  const startOfToday = now
+    ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    : null;
+  const sevenDaysAgo = now
+    ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7)
+    : null;
+  const startOfMonth = now
+    ? new Date(now.getFullYear(), now.getMonth(), 1)
+    : null;
 
   const todayStats = calcMetrics(startOfToday);
   const weekStats = calcMetrics(sevenDaysAgo);
@@ -82,7 +95,9 @@ export default function AdminPage() {
   const handleAddProduct = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !price || !imagePreview) {
-      alert('Por favor completa el nombre, precio y sube una imagen desde tus archivos.');
+      alert(
+        'Por favor completa el nombre, precio y sube una imagen desde tus archivos.'
+      );
       return;
     }
 
@@ -198,7 +213,8 @@ export default function AdminPage() {
             {monthStats.revenue.toFixed(2)} US$
           </p>
           <p className="text-xs text-gray-400 mt-1">
-            Ventas realizadas: <strong className="text-white">{monthStats.count}</strong>
+            Ventas realizadas:{' '}
+            <strong className="text-white">{monthStats.count}</strong>
           </p>
           <div className="mt-4 pt-4 border-t border-gray-800 flex items-center justify-between">
             <span className="text-xs font-semibold text-gray-400">
@@ -223,7 +239,6 @@ export default function AdminPage() {
           </div>
 
           <form onSubmit={handleAddProduct} className="space-y-4">
-            {/* Selector de imagen desde archivos */}
             <div>
               <label className="block text-xs font-bold uppercase text-gray-500 mb-2">
                 Imagen del producto (Desde archivos)
@@ -352,7 +367,6 @@ export default function AdminPage() {
 
         {/* Lista de Productos: Eliminar y Control de Stock */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Alerta de productos sin stock */}
           {outOfStockProducts.length > 0 && (
             <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center justify-between">
               <div className="flex items-center gap-3 text-red-800">
@@ -367,7 +381,6 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* Barra de filtro de inventario */}
           <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
               <h2 className="text-xl font-black text-[#111521]">
@@ -398,7 +411,6 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Tabla / Lista */}
             <div className="divide-y divide-gray-100">
               {displayedProducts.map((product) => {
                 const isOut = product.stock <= 0;
@@ -428,7 +440,8 @@ export default function AdminPage() {
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                              <CheckCircle2 className="w-3 h-3" /> {product.stock} en stock
+                              <CheckCircle2 className="w-3 h-3" /> {product.stock} en
+                              stock
                             </span>
                           )}
                         </div>
@@ -445,14 +458,16 @@ export default function AdminPage() {
                       </div>
                     </div>
 
-                    {/* Controles: Stock y Eliminar */}
                     <div className="flex items-center gap-2 self-end sm:self-center">
                       <input
                         type="number"
                         min="0"
                         value={product.stock}
                         onChange={(e) =>
-                          updateStock(product.id, parseInt(e.target.value, 10) || 0)
+                          updateStock(
+                            product.id,
+                            parseInt(e.target.value, 10) || 0
+                          )
                         }
                         className="w-16 px-2 py-1.5 text-center border border-gray-200 rounded-xl text-xs font-bold"
                         title="Cantidad en stock"
@@ -485,7 +500,10 @@ export default function AdminPage() {
           </div>
 
           {/* Historial de Ventas Recientes */}
-          <div id="ventas" className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+          <div
+            id="ventas"
+            className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm"
+          >
             <h2 className="text-xl font-black text-[#111521] mb-4">
               Últimas Ventas Registradas
             </h2>
@@ -501,7 +519,9 @@ export default function AdminPage() {
                     </p>
                     <p className="text-gray-500">
                       {new Date(sale.date).toLocaleString('es-ES')} ·{' '}
-                      {sale.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
+                      {sale.items
+                        .map((i: SaleItem) => `${i.quantity}x ${i.name}`)
+                        .join(', ')}
                     </p>
                   </div>
                   <div className="text-right">
